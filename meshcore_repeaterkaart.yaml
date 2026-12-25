@@ -1,0 +1,35 @@
+frontend:
+  extra_module_url:
+    - /local/meshcore-repeaterkaart.js?v=1.4.0
+
+input_text:
+  meshcore_repeaterkaart_landen:
+    name: MeshCore extra landen
+    icon: mdi:earth
+    max: 255
+
+command_line:
+  - sensor:
+      name: MeshCore openbare kaart
+      unique_id: meshcore_repeaterkaart_public_count
+      command: >-
+        python3 /config/meshcore_kaart.py
+        {%- for s in states.sensor if s.entity_id.startswith('sensor.meshcore_') and '_latitude' in s.entity_id %}
+        {%- set lon = states(s.entity_id | replace('_latitude','_longitude',1)) %}
+        {%- if is_number(s.state) and is_number(lon) %}
+        {{- ' ' ~ (s.state | float) ~ ' ' ~ (lon | float) }}
+        {%- endif %}
+        {%- endfor %}
+        {%- set letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' %}
+        {%- for token in states('input_text.meshcore_repeaterkaart_landen').split(',') %}
+        {%- set code = token | trim | upper %}
+        {%- if code | length == 2 and code[0] in letters and code[1] in letters %}
+        {{- ' ' ~ code }}
+        {%- endif %}
+        {%- endfor %}
+      command_timeout: 120
+      scan_interval: 900
+      value_template: "{{ value_json.count }}"
+      json_attributes:
+        - status
+        - countries

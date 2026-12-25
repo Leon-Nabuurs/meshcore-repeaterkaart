@@ -1,0 +1,9 @@
+.test/
+__pycache__/
+*.tgz
+*.zip
+*.json
+meshcore_kaart.py
+meshcore-repeaterkaart.js
+.env
+.venv/
