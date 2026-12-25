@@ -99,3 +99,7 @@ li select { margin-top:8px; width:100%; font-size:14px }
 #savedCountries {display:block;margin-top:6px}
 #status {max-height:5em;overflow:auto}
 @media(max-width:520px){.tools>span{display:none}}
+
+.tools {flex-wrap:wrap}
+.tools label, .tools summary {line-height:1.35;padding:7px 0}
+header div {min-width:0;overflow-wrap:anywhere}

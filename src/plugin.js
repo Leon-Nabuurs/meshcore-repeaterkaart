@@ -19,16 +19,17 @@ function addAction(event) {
     await bubble.updateComplete;
     const menu = bubble.shadowRoot?.querySelector(".message-dialog");
     if (!menu || menu.querySelector("[data-repeater-map]")) return;
+    const {t} = localization(panel?.hass);
     const routes = routesOf(bubble._selectedMessage);
     const action = element("button", "message-dialog-action");
     action.type = "button";
     action.dataset.repeaterMap = "";
     action.innerHTML = '<svg aria-hidden="true" width="20" height="20" style="margin-right:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17M15 5v17"/></svg>';
     if (routes.length) {
-      action.append("Toon op kaart");
+      action.append(t.show);
       action.onclick = () => openMap(routes, panel);
     } else {
-      action.append("Geen repeaterroute beschikbaar");
+      action.append(t.noRoute);
       action.disabled = true;
       action.style.cssText = "opacity:.65;cursor:default;font-size:13px";
     }
@@ -44,44 +45,47 @@ function openMap(routes, panel) {
   const css = element("style", "", mapStyles);
   const dialog = element("dialog");
   dialog.setAttribute("aria-labelledby", "map-title");
-  dialog.lang = "nl";
+  const {language,locale,t} = localization(panel.hass);
+  dialog.lang = language;
+  const distanceLabel = m => lengthText(m,locale);
+  const origin = n => originLabel(n,t);
   dialog.innerHTML = `
     <header>
-      <div><small>MeshCore Chat</small><h2 id="map-title">Repeaterkaart</h2></div>
-      <select id="routes" aria-label="Ontvangstroute"></select>
-      <button id="close" aria-label="Sluiten" autofocus>×</button>
+      <div><small>MeshCore Chat</small><h2 id="map-title">${t.title}</h2></div>
+      <select id="routes" aria-label="${t.path}"></select>
+      <button id="close" aria-label="${t.close}" autofocus>×</button>
     </header>
     <div class="tools">
-      <label><input id="bands" type="checkbox" checked> Frequenties tonen</label>
-      <span>Geschat</span>
-      <details id="countries" hidden><summary>Landen</summary><div>
+      <label><input id="bands" type="checkbox" checked> ${t.bands}</label>
+      <span>${t.estimate}</span>
+      <details id="countries" hidden><summary>${t.countries}</summary><div>
         <strong id="automatic"></strong>
-        <p>Extra landen voor alle gebruikers en radio’s</p>
-        <fieldset id="countryList" aria-label="Extra landen"></fieldset>
-        <button id="saveCountries">Opslaan</button>
+        <p>${t.shared}</p>
+        <fieldset id="countryList" aria-label="${t.extra}"></fieldset>
+        <button id="saveCountries">${t.save}</button>
         <output id="savedCountries" role="status"></output>
       </div></details>
-      <details id="legend"><summary>Legenda</summary><div>
+      <details id="legend"><summary>${t.legend}</summary><div>
         <b style="color:#2563EB">●</b> 868 MHz &nbsp; <b style="color:#16A34A">●</b> 433 MHz<br>
-        <b style="color:#F59E0B">⇄</b> Waarschijnlijke bridge<br>
-        <b style="color:#94A3B8">●</b> Onbekend of gemengde groep<br>
-        ━ Herkenbaar aan naam<br>┄ Afgeleid uit buren<br>
-        De radio meet geen frequentie per stap. Tik op een groep om in te zoomen.
+        <b style="color:#F59E0B">⇄</b> ${t.bridge}<br>
+        <b style="color:#94A3B8">●</b> ${t.mixed}<br>
+        ━ ${t.byName}<br>┄ ${t.byNeighbors}<br>
+        ${t.explain}
       </div></details>
     </div>
     <main>
-      <div class="left"><section aria-label="Landkaart">
+      <div class="left"><section aria-label="${t.map}">
         <div id="map"></div>
-        <button id="fit">Hele route</button>
-        <div id="empty" role="status">Repeaters ophalen…</div>
-        <div id="warning" hidden>Kaarttegels niet beschikbaar</div>
+        <button id="fit">${t.fit}</button>
+        <div id="empty" role="status">${t.loading}</div>
+        <div id="warning" hidden>${t.tiles}</div>
       </section><div id="stats"></div></div>
       <aside>
         <div id="summary" aria-live="polite"></div>
         <div id="source"><span id="status" role="status"></span>
-          <button id="refresh" hidden aria-label="Openbare kaart vernieuwen" title="Openbare kaart vernieuwen">↻</button>
+          <button id="refresh" hidden aria-label="${t.refresh}" title="${t.refresh}">↻</button>
         </div>
-        <ol aria-label="Repeaters in berichtvolgorde"></ol>
+        <ol aria-label="${t.ordered}"></ol>
       </aside>
     </main>`;
   root.append(css, dialog);
@@ -97,7 +101,7 @@ function openMap(routes, panel) {
     if(nodes) draw();
   };
   const choices = routes.map(() => new Map());
-  routes.forEach(({ number }, i) => select.add(new Option("Route " + number, i)));
+  routes.forEach(({ number }, i) => select.add(new Option(t.route+" "+number, i)));
   select.hidden = routes.length < 2;
   select.disabled = true;
   fit.disabled = true;
@@ -133,7 +137,7 @@ function openMap(routes, panel) {
 
   function initMap() {
     map = L.map(find("map"), { attributionControl: false, zoomControl: false });
-    L.control.zoom({ zoomInTitle: "Inzoomen", zoomOutTitle: "Uitzoomen" }).addTo(map);
+    L.control.zoom({ zoomInTitle: t.zoomIn, zoomOutTitle: t.zoomOut }).addTo(map);
     L.control.attribution({ prefix: false }).addTo(map);
     const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin",
@@ -154,28 +158,27 @@ function openMap(routes, panel) {
 
   function draw(focusIndex) {
     const ix = select.selectedIndex;
-    const {hops,edges,stats} = analyse(resolveRoute(routes[ix].codes, nodes, choices[ix]));
+    const {hops,edges,stats} = analyse(resolveRoute(routes[ix].codes, nodes, choices[ix]),t);
     const show=toggle.checked;
     const longest=stats.longest;
     const summary=find("stats");
     summary.replaceChildren();
     const line=(value)=>summary.append(element("div","",value));
-    line("≈ "+lengthText(edges.length?stats.total:null)+" · "+hops.length+" hops"+
-      (show?" · "+stats.bridges+" vermoedelijke bridges":"")+(stats.missing?" · onvolledig":""));
-    if(show) line("433 MHz "+lengthText(stats[433])+" · 868 MHz "+lengthText(stats[868])+
-      " · Onbekend "+lengthText(stats.unknown)+(stats.bridge?" · Bridge "+lengthText(stats.bridge):""));
-    line("Langste radioverbinding "+(longest?longest.from+" → "+longest.to+" · "+lengthText(longest.meters):"—")+
-      (stats.missing?" · "+stats.missing+" zonder afstand":""));
+    line("≈ "+distanceLabel(edges.length?stats.total:null)+" · "+hops.length+" "+(hops.length===1?t.hop:t.hops)+
+      (show?" · "+stats.bridges+" "+(stats.bridges===1?t.bridge:t.bridges):"")+(stats.missing?" · "+t.incomplete:""));
+    if(show) line("433 MHz "+distanceLabel(stats[433])+" · 868 MHz "+distanceLabel(stats[868])+
+       " · "+t.unknown+" "+distanceLabel(stats.unknown)+(stats.bridge? " · "+t.link+" "+distanceLabel(stats.bridge):""));
+    line(t.longest+" "+(longest?longest.from+" → "+longest.to+" · "+distanceLabel(longest.meters):"—")+
+      (stats.missing?" · "+stats.missing+" "+t.missing:""));
     const placed = hops.filter(h => h.point);
     const rows = [];
     list.replaceChildren();
     list.scrollTop = 0;
     const saved = new Set(hops.filter(h => h.node?.added).map(h => h.node.key));
-    find("summary").textContent = placed.length + " van " + hops.length + " op de kaart · " +
-      saved.size + " in contacten";
+    find("summary").textContent = t.summary.replace("{0}",placed.length).replace("{1}",hops.length).replace("{2}",saved.size);
     fit.disabled = !placed.length;
     empty.hidden = !!placed.length;
-    empty.textContent = "Geen eenduidige locaties. Bekijk de repeaterlijst.";
+    empty.textContent = t.empty;
     drawPins = null;
     layers?.clearLayers();
     if (placed.length && !map) initMap();
@@ -202,7 +205,7 @@ function openMap(routes, panel) {
         const change=show && group.some(h=>h.bridge);
         const label = (change?"⇄ ":"") + (consecutive ? group[0].number + "–" + group.at(-1).number :
           group.length > 3 ? group[0].number + "+" + (group.length-1) : group.map(h => h.number).join("·"));
-        const names = group.map(h => h.number + ". " + h.node.name + " · " + originLabel(h.node)).join(" / ");
+        const names = group.map(h => h.number + ". " + h.node.name + " · " + origin(h.node)).join(" / ");
         const width = Math.max(32, 16 + 8 * label.length);
         const band=group.every(h=>h.band===group[0].band)?group[0].band:null;
         const color=change?"bridge":band||"unknown";
@@ -233,7 +236,7 @@ function openMap(routes, panel) {
       rows.push(row);
       const info = element("div");
       const title = element(point ? "button" : "strong", "name",
-        node?.name || (matches.length ? "Meerdere repeaters" : "Onbekende repeater"));
+        node?.name || (matches.length ? t.many : t.unknownNode));
       if (point) {
         title.type = "button";
         title.onclick = () => {
@@ -242,22 +245,22 @@ function openMap(routes, panel) {
         };
       }
       const detail = point ? point.map(n => n.toFixed(5)).join(", ") :
-        node ? "Geen locatie" : matches.length ? "Kies een repeater" : "Geen overeenkomst";
+        node ? t.noLocation : matches.length ? t.choose : t.noMatch;
       info.append(title, element("div", "detail", (code || "?") + " · " + detail));
-      if (node) info.append(element("span", "source-tag " + (node.added ? "saved" : node.local ? "seen" : "public"), originLabel(node)));
+      if (node) info.append(element("span", "source-tag " + (node.added ? "saved" : node.local ? "seen" : "public"), origin(node)));
       const hop=hops[index], edge=hop.incoming;
-      if (number>1) info.append(element("div","detail","Vanaf "+(number-1)+" · "+(edge?"≈ "+lengthText(edge.meters):"afstand onbekend")+
-        (show && edge?.kind==="bridge"?" · ⇄ vermoedelijke bridge":show && edge?.kind==="unknown"?" · band onbekend":"")));
+      if (number>1) info.append(element("div","detail",t.from+" "+(number-1)+" · "+(edge?"≈ "+distanceLabel(edge.meters):t.distance)+
+        (show && edge?.kind==="bridge"?" · ⇄ "+t.bridge:show && edge?.kind==="unknown"?" · "+t.band:"")));
       if (show) {
-        info.append(element("div","radio",[hop.type,hop.band?hop.band+" MHz":"band onbekend",hop.supply].filter(Boolean).join(" · ")),
+        info.append(element("div","radio",[hop.type,hop.band?hop.band+" MHz":t.band,hop.supply].filter(Boolean).join(" · ")),
           element("div","detail",hop.confidence+" · "+hop.reason));
       }
       if (matches.length > 1) {
         const picker = element("select");
-        picker.setAttribute("aria-label", "Repeater kiezen voor stap " + number);
-        picker.add(new Option("Onbekend laten", ""));
+        picker.setAttribute("aria-label", t.pick+" " + number);
+        picker.add(new Option(t.leave, ""));
         for (const c of matches) {
-          picker.add(new Option(c.name + (c.country ? " ("+c.country+")" : "") + " · " + originLabel(c) + " · " + c.key.slice(0, 12) + (c.point ? "" : " (geen locatie)"), c.key));
+          picker.add(new Option(c.name + (c.country ? " ("+c.country+")" : "") + " · " + origin(c) + " · " + c.key.slice(0, 12) + (c.point ? "" : " ("+t.noLocation+")"), c.key));
         }
         picker.value = node?.key || "";
         picker.onchange = () => {
@@ -292,21 +295,21 @@ function openMap(routes, panel) {
     select.disabled = false;
     select.onchange = () => draw();
     const local = nodes;
-    const note = cached ? (local.length ? " · contacten uit geheugen" : " · contacten niet beschikbaar") : "";
+    const note = cached ? (local.length ? " · "+t.cached : " · "+t.noContacts) : "";
     const helper = "input_text.meshcore_repeaterkaart_landen";
     const state = panel.hass.states?.[helper]?.state;
-    const names = typeof Intl.DisplayNames === "function" && new Intl.DisplayNames(["nl"], {type:"region"});
+    const names = typeof Intl.DisplayNames === "function" && new Intl.DisplayNames([language], {type:"region"});
     const label = code => names ? names.of(code) : code;
     const supported = [...new Set(polygons.map(([code])=>code))].filter(c=>/^[A-Z]{2}$/.test(c));
     const extra = (state || "").split(",").map(c=>c.trim().toUpperCase()).filter(c=>supported.includes(c));
     const settings = find("countries"), save = find("saveCountries"), result = find("savedCountries");
     if (state !== undefined && state !== "unavailable") {
       settings.hidden = false;
-      find("automatic").textContent = country ? "Automatisch: "+label(country) : "Land van companion onbekend";
+      find("automatic").textContent = country ? t.automatic+": "+label(country) : t.noCountry;
       settings.ontoggle = () => { if (settings.open) find("legend").open=false; };
       find("legend").ontoggle = () => { if (find("legend").open) settings.open=false; };
       const box = find("countryList");
-      for (const code of supported.sort((a,b)=>label(a).localeCompare(label(b),"nl"))) {
+      for (const code of supported.sort((a,b)=>label(a).localeCompare(label(b),locale))) {
         const row = element("label"), input = element("input");
         input.type="checkbox";
         input.value=code;
@@ -317,15 +320,15 @@ function openMap(routes, panel) {
       save.onclick = async () => {
         const selected = [...box.querySelectorAll("input:checked")].map(e=>e.value);
         const value = selected.join(",");
-        if (value.length>255) { result.textContent="Kies maximaal 85 landen."; return; }
+        if (value.length>255) { result.textContent=t.limit; return; }
         box.disabled=save.disabled=true;
         try {
           await panel.hass.callService("input_text","set_value",{entity_id:helper,value});
           if (!dialog.open) return;
-          result.textContent="Opgeslagen. Nieuwe lijsten binnen 15 min. Gebruik daarna ↻.";
+          result.textContent=t.saved;
           showCountries(selected);
         } catch {
-          result.textContent="Opslaan mislukt. Controleer je rechten voor MeshCore extra landen.";
+          result.textContent=t.failed;
         } finally { box.disabled=save.disabled=false; }
       };
     }
@@ -338,7 +341,7 @@ function openMap(routes, panel) {
       refresh.hidden=!codes.length;
       if (!codes.length) {
         nodes=local;
-        status.textContent="Land van companion onbekend · alleen lokaal"+note;
+        status.textContent=t.noCountry+" · "+t.local+note;
         draw();
         return;
       }
@@ -355,9 +358,9 @@ function openMap(routes, panel) {
         nodes=combineNodes(local,[...unique.values()],borders);
         status.textContent=sources.map(({code,data,failed})=>{
           const count=data?.nodes.length;
-          return label(code)+" · "+(data ? count+(count===1?" repeater · ":" repeaters · ")+
-            new Date(data.time).toLocaleDateString("nl-NL")+(failed?" · bewaarde kaart":"") :
-            failed?"lijst niet beschikbaar":"alleen lokaal");
+          return label(code)+" · "+(data ? count+" "+(count===1?t.one:t.manyCount)+" · "+
+            new Date(data.time).toLocaleDateString(locale)+(failed?" · "+t.cachedMap:"") :
+            failed?t.noList:t.local);
         }).join(" | ")+note;
         draw();
       }
@@ -389,7 +392,7 @@ function openMap(routes, panel) {
   }
   load().catch(error => {
     empty.hidden = false;
-    empty.textContent = "De kaart kon niet worden getekend.";
+    empty.textContent = t.error;
     console.error("MeshCore Repeaterkaart", error);
   });
 }

@@ -105,7 +105,7 @@ def select_nodes(stream, codes):
 
 
 def fetch_nodes(codes):
-    req = Request(API, headers={"Accept-Encoding":"gzip", "User-Agent":"MeshCore-Repeaterkaart/1.4.0"})
+    req = Request(API, headers={"Accept-Encoding":"gzip", "User-Agent":"MeshCore-Repeaterkaart/1.5.0"})
     with urlopen(req, timeout=40) as response:
         if response.status != 200:
             raise ValueError("Unexpected status")

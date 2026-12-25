@@ -1,110 +1,82 @@
-# MeshCore Repeaterkaart voor Home Assistant
+# MeshCore Repeaterkaart for Home Assistant
 
-**1.4.0** · Nederlandstalige uitbreiding voor [MeshCore Chat 0.6.0](https://github.com/mwolter805/meshcore-ha-chat/tree/v0.6.0).
+[Download v1.5.0](https://github.com/Leon-Nabuurs/meshcore-repeaterkaart/releases/download/v1.5.0/MeshCore-Repeaterkaart-1.5.0.zip) · [Installation](#installation) · [Nederlandse handleiding](README.nl.md) · [Changelog](CHANGELOG.md)
 
-Kies **Toon op kaart** bij een ontvangen bericht om de repeaterroute te bekijken. Zie welke repeaters al in je contacten staan, hoeveel kilometer de bekende verbindingen beslaan en welke frequentie de naam suggereert. De kaart combineert lokale contacten met openbare repeaters uit het land van de geselecteerde radio.
+Open a received message in [MeshCore Chat 0.6.0](https://github.com/mwolter805/meshcore-ha-chat/tree/v0.6.0) and choose **Show on map**. Follow the repeater hops in order, check which stations are in your contacts and see estimated distances and frequency bands. Add neighbouring countries for routes across borders.
 
-[Download installatiepakket v1.4.0](https://github.com/Leon-Nabuurs/meshcore-repeaterkaart/releases/download/v1.4.0/MeshCore-Repeaterkaart-1.4.0.zip) · [Installatie](#installatie) · [Wijzigingen](CHANGELOG.md)
+## Languages
 
-## Extra landen toevoegen
+The message action and map use the current Home Assistant user's language. English, Nederlands, Português, Español, Deutsch and Français are available. Regional variants such as `pt-BR` use the corresponding base language. Other languages fall back to English. Reopen the message menu after changing language.
 
-1. Open een bericht in MeshCore Chat en kies **Toon op kaart → Landen**. Bovenaan zie je het automatisch bepaalde land.
-2. Vink bijvoorbeeld **Spanje (ES)** aan als je companion in Portugal staat. Je kunt meerdere landen kiezen. Druk op **Opslaan**. De extra landen gelden voor alle gebruikers en radio’s op deze Home Assistant-server.
-3. De sensor controleert elke 15 minuten welke landen nodig zijn. Gebruik daarna **↻** op de kaart of open de kaart opnieuw. Een al aanwezige lijst is direct bruikbaar. De status toont per land het aantal repeaters en de datum of een melding als de lijst ontbreekt.
-4. Vink een extra land uit en sla op om het te verwijderen. Het automatische land blijft altijd actief. Zonder GPS gebruikt de kaart de handmatig gekozen landen. Zonder GPS én zonder extra landen blijven de lokale contacten over.
+Country names, dates and distance formatting use the selected locale. Station names and place names printed on map tiles stay as supplied. The YAML helper, sensor names and server diagnostics retain their Dutch labels across installations.
 
-De keuze staat in de [Home Assistant-teksthelper](https://www.home-assistant.io/integrations/input_text/) **MeshCore extra landen** (`input_text.meshcore_repeaterkaart_landen`). Je kunt daar ook rechtstreeks een lijst zoals `ES,FR` invullen en de kaart opnieuw openen. Gebruik landcodes van twee letters zonder spaties, maximaal 85 landen. Ongeldige codes worden genegeerd. Om op te slaan heb je schrijfrechten op de helper nodig. Ontbreekt **Landen**, controleer dan of het bijgewerkte YAML-pakket is geladen en of de helper beschikbaar is.
+## Installation
 
-Bij dezelfde korte code in meerdere landen kies je zelf de repeater uit de kandidaten. De kaart combineert gelijke volledige publieke sleutels en bewaart je handmatige keuzes zolang de kaart open is. Het uitschakelen van een land verwijdert de oude bestanden niet. Andere radio’s kunnen dat land nog automatisch gebruiken.
+You need a working MeshCore Chat sidebar with a connected radio, access to the Home Assistant configuration directory and a Home Assistant environment where [Command line](https://www.home-assistant.io/integrations/command_line/) can run `python3`. The installation uses a [configuration package](https://www.home-assistant.io/docs/configuration/packages/) and a [frontend module](https://www.home-assistant.io/integrations/frontend/). No additional Python packages or HACS installation are needed for normal use.
 
-## Installatie
+1. Back up your configuration. Download **MeshCore-Repeaterkaart-1.5.0.zip** from the [release](https://github.com/Leon-Nabuurs/meshcore-repeaterkaart/releases/tag/v1.5.0). The automatically generated source archives require a build first.
+2. Extract the ZIP and copy the following three files. Merge folders with your existing configuration and keep unrelated files.
 
-Je hebt een werkende MeshCore Chat met een gekoppelde MeshCore-radio nodig, toegang tot de configuratiemap en een Home Assistant-omgeving waarin `python3` via [Command line](https://www.home-assistant.io/integrations/command_line/) beschikbaar is. De instructies gaan uit van `/config`. De uitbreiding gebruikt een [Home Assistant-package](https://www.home-assistant.io/docs/configuration/packages/) en een [frontendmodule](https://www.home-assistant.io/integrations/frontend/). Installatie gaat handmatig, zonder HACS of extra Python-pakketten.
-
-1. Maak een back-up van je configuratie. Download **MeshCore-Repeaterkaart-1.4.0.zip** bij de GitHub-release. Bij de broncode kun je het pakket zelf bouwen met `python build.py`.
-2. Pak de zip lokaal uit. Kopieer onderstaande bestanden en voeg de mappen samen met je bestaande mappen. Vervang geen volledige mappen.
-
-| Bestand in de zip | Bestemming |
+| File in the ZIP | Destination |
 | --- | --- |
 | `meshcore_kaart.py` | `/config/meshcore_kaart.py` |
 | `www/meshcore-repeaterkaart.js` | `/config/www/meshcore-repeaterkaart.js` |
 | `packages/meshcore_repeaterkaart.yaml` | `/config/packages/meshcore_repeaterkaart.yaml` |
 
-3. Gebruik je al `packages: !include_dir_named packages`? Ga naar stap 4. Voeg anders in `configuration.yaml` onder het bestaande blok `homeassistant:` de regel `packages:` hieronder toe. Maak het blok alleen aan als het ontbreekt.
+3. If you already use `packages: !include_dir_named packages`, continue to step 4. Otherwise, add the following to `configuration.yaml`, keeping a single `homeassistant:` section.
 
 ```yaml
 homeassistant:
   packages: !include_dir_named packages
 ```
 
-Bij een andere pakketmap gebruik je die bestaande map. Bij `!include_dir_merge_named` moet de inhoud van het pakket onder een extra sleutel `meshcore_repeaterkaart:` worden ingesprongen. Gebruik je expliciet benoemde pakketten, voeg dan onder `packages:` de regel `meshcore_repeaterkaart: !include packages/meshcore_repeaterkaart.yaml` toe. Laad het pakket precies één keer. Het bevat zelf de frontendverwijzing.
+If you use a different package directory, copy the YAML there. For `!include_dir_merge_named`, nest the package contents under a new `meshcore_repeaterkaart:` key. For explicitly named packages, add `meshcore_repeaterkaart: !include packages/meshcore_repeaterkaart.yaml` under `packages:`. Load the package once. It already registers the module. For paths other than `/config`, update the command in the package. Keep the script next to the `www` folder.
 
-4. Controleer de configuratie onder **Ontwikkelaarstools → YAML**. Herstart Home Assistant bij een geldige configuratie. Herlaad de browser met Ctrl+F5 of heropen de app.
-5. Controleer in **Ontwikkelaarstools → Statussen** de sensor **MeshCore openbare kaart**. Bij `ok` toont het attribuut `countries` het land, het aantal repeaters en de laatste update per land. Open **MeshCore Chat**, selecteer een bericht met repeatercodes en kies **Toon op kaart**.
+4. In **Developer tools → YAML**, check the configuration. Restart Home Assistant after a successful check and reload the browser or reopen the app.
+5. Check **MeshCore openbare kaart** in **Developer tools → States**. The `countries` attribute lists each country, repeater count, status and last successful update. In MeshCore Chat, select a message with recorded repeater codes and choose **Show on map**.
 
-### Upgrade vanaf 1.3.0
+### Upgrade
 
-Vervang alle drie bestanden, controleer de configuratie, herstart Home Assistant en herlaad de browser. De helper wordt met het pakket geïnstalleerd. De standaardselectie bevat alleen het automatisch gevonden land.
+From **1.3.x or 1.4.x**, replace the three files, check the configuration, restart and reload the browser. The country helper retains its existing value. No language configuration is needed.
 
-### Upgrade vanaf 1.2.x
+From **1.2.x**, also remove the old `/local/meshcore-repeaterkaart.js` entry from `frontend.extra_module_url` and any separate definition of the old sensor. Keep other modules and themes. Remove an empty module list if necessary.
 
-Vervang alle drie bestanden. Verwijder de oude losse verwijzing naar `/local/meshcore-repeaterkaart.js` uit `frontend.extra_module_url` en behoud andere modules en thema's. Verwijder een lege lijst als dat de laatste module was. Het pakket registreert versie 1.4.0 zelf. Verwijder een eventueel dubbel gedefinieerde oude sensor. Voer stap 4 en 5 opnieuw uit.
+## Countries
 
-### Land en locatie
+The automatic country comes from the selected companion's position. The server looks for matching sensor pairs such as `sensor.meshcore_abcdef_latitude_radio` and `sensor.meshcore_abcdef_longitude_radio`, where `abcdef` is the first six characters of the radio's public key. The suffix after latitude or longitude is optional. Check both readings are numeric decimal degrees. Renaming sensors can affect existing automations.
 
-De sensor zoekt paren zoals `sensor.meshcore_abcdef_latitude_radio` en `sensor.meshcore_abcdef_longitude_radio`. De eerste zes tekens van de publieke sleutel koppelen de sensoren aan de geselecteerde radio. Ook namen zonder het achtervoegsel `_radio` werken. Controleer of beide sensoren numerieke waarden in decimale graden hebben en bij elkaar passen. Bij afwijkende namen kun je de entiteits-ID's aanpassen naar dit patroon. Controleer eerst of bestaande automatiseringen die ID's gebruiken.
+- Open **Countries**, select additional countries and choose **Save**. For example, add Spain if your companion is in Portugal. This setting applies to **all users and radios** on the server. The automatic country remains active.
+- Allow up to 15 minutes for new lists, then tap **↻** or reopen the map. The refresh button reads the latest server files. The server checks for changes every 15 minutes and renews lists at 24 hours. Radios share a single download per update cycle.
+- Clear extra countries and save to remove them from the selection. Old files remain until you delete them. The [text helper](https://www.home-assistant.io/integrations/input_text/) `input_text.meshcore_repeaterkaart_landen` also accepts comma-separated country codes such as `ES,FR` (up to 85 codes). Saving requires permission to edit the helper.
+- Without a known location, manually selected countries still work. With neither a position nor extra countries, only local contacts are available. Simplified borders can be inaccurate near boundaries.
 
-- **Geen locatie** zonder extra landen betekent dat de synchronisatie geen bruikbare positie op land vond. Er is geen standaardland. Bij de volgende controle probeert de sensor het opnieuw. Een positie in het chatpaneel alleen volstaat niet voor de serverdownload.
-- Voor meerdere radio's worden de landen gecombineerd in één download. Per land ontstaat een eigen bestand. De kaart gebruikt het land van de geselecteerde radio plus de extra landen. Een nieuwe locatie kan tot 15 minuten op de volgende controle wachten. Open de kaart daarna opnieuw.
-- **Controleer download** betekent dat minstens één land geen geldige nieuwe lijst kreeg. Controleer de details in `countries`, internettoegang en schrijfrechten in `/config/www`. Bij onbekende locatie of ontbrekende lijst blijven lokale contacten bruikbaar.
-- Bij een afwijkend configuratiepad pas je het pad naar Python-script en configuratiemap aan. Het script verwacht de map `www` naast zich.
+## Reading the map
 
-## De kaart gebruiken
+- Choose a reception path if the same message arrived more than once. Numbers follow the recorded hop order. A hop count alone cannot identify repeaters. The sender and receiver only appear if included in the repeater list.
+- Select a repeater name to zoom in, or a marker to highlight the list entry. Tap grouped markers to zoom in. **Full route** resets the view.
+- **In contacts** means added to the radio. **Discovered** means seen by the radio. **Map only** comes from the public directory. Full public keys merge duplicate records. Local names and valid local positions take precedence. Short codes can match several repeaters. Choose a candidate or leave the hop unknown. Choices last until the map closes.
+- A unique match is still an estimate. Locations can change after reception. Missing positions break the line. Distances sum known consecutive segments. The longest radio link excludes likely bridges.
+- **Show frequencies** uses [Portuguese naming conventions](https://www.meshcore.pt/pt/tools/namegen). R4 and G4/8 indicate 433 MHz, R8 and G8/4 indicate 868 MHz. /O suggests solar or off-grid operation, /B battery and /M mobile. With /0 the band still counts and the power source stays unknown. The radio does not measure frequency per hop.
+- A single unlabelled station between two known matching bands can inherit that band. Grey means unknown or conflicting information. Orange indicates a likely bridge between complementary gateways with matching site names within 100 m, or positions within 15 m. The frequency toggle is stored per browser.
 
-- De nummers volgen de volgorde van de repeatercodes in het bericht. De lijnen verbinden opeenvolgende bekende locaties. De kaart toont geen afzender of ontvanger tenzij die zelf in de repeaterlijst voorkomt.
-- Bij meerdere ontvangstpaden kies je bovenaan **Route 1**, **Route 2** enzovoort. Het nummer volgt de volgorde van de ontvangstregistraties. Alleen registraties met repeatercodes hebben een kaart.
-- Klik op een naam om in te zoomen. Tik op een markering om de bijbehorende regel te zien. Repeaters op dezelfde locatie delen een markering. **Hele route** brengt alle bekende locaties weer in beeld.
-- De plugin zoekt per code naar repeaters in het land van de gekozen companion. De positie van de companion wordt lokaal vergeleken met de vereenvoudigde landsgrenzen van [country-coder](https://github.com/rapideditor/country-coder). Bij grenzen kan dat onnauwkeurig zijn. Als de positie ontbreekt, gebruikt de kaart alleen de lokale lijst.
-- **In contacten** (blauw) betekent dat de repeater is toegevoegd aan de radio. **Ontdekt** betekent dat de radio de repeater kent zonder dat die is toegevoegd. **Alleen op kaart** betekent dat de match uit de openbare kaart komt. Het aantal contacten bovenaan telt unieke toegevoegde repeaters. Bij uitgeschakelde frequenties bevat een blauwe groep minstens één toegevoegd contact. Tik erop om in te zoomen.
-- De plugin voegt vermeldingen uit beide bronnen samen op publieke sleutel. De lokale naam en geldige lokale coördinaten hebben voorrang. Een korte code kan bij meerdere repeaters passen. Kies dan een naam of laat de stap onbekend. De keuze vervalt bij sluiten. Een unieke match is geen bewijs van de identiteit van de repeater.
-- Ontbrekende contacten of coördinaten blijven in de lijst staan. De lijn stopt bij zo'n stap. Locaties zijn de laatst bekende contactlocaties en kunnen sinds ontvangst zijn veranderd. Bij alleen een aantal hops of bij een bericht zonder route zie je **Geen repeaterroute beschikbaar**.
-- Sluit met **×** of Escape. De oorspronkelijke berichtacties blijven beschikbaar.
+## Privacy and troubleshooting
 
-## Gegevens en compatibiliteit
+Home Assistant requests the [public MeshCore directory](https://map.meshcore.io/api/v1/nodes) without including your messages, contact keys or location in the request. The service sees the server IP. The script saves public repeater names, positions, types and keys by country. Files in `/config/www`, including `meshcore-repeaterkaart-<CC>.json`, are publicly accessible to anyone who can reach the server. Country lists are cached in the browser.
 
-De sensor **MeshCore openbare kaart** draait bij opstarten en daarna om de 15 minuten. Het script slaat een download over als de lokale lijst minder dan 24 uur oud is. De sensor telt de openbare repeaters van alle gevonden landen. De browser bewaart daarnaast een kopie per land. Ook oudere landbestanden blijven staan totdat je ze zelf verwijdert.
+Opening the map requests contacts via the existing `meshcore_chat/get_contacts` command and falls back to loaded contacts when possible. The extension sends no radio messages. [OpenStreetMap](https://www.openstreetmap.org/copyright) receives tile requests and can see the browser IP and map area. Station names, keys and chat texts are not sent as tile parameters.
 
-Home Assistant vraagt de [officiële MeshCore-kaart](https://map.meshcore.io/api/v1/nodes) op zonder berichtgegevens, sleutels van eigen contacten, land of locatie mee te sturen. De dienst ziet het IP-adres van de server. Het script verwerkt de download in delen en bewaart alleen de openbare repeaters van het gekozen land met naam, type, publieke sleutel en positie. Het bestand `/config/www/meshcore-repeaterkaart-<LAND>.json` is zoals alle bestanden in www publiek bereikbaar. Een onvolledige download of plotselinge daling tot minder dan de helft vervangt de bestaande lijst niet.
+- **No action in the message menu** — check MeshCore Chat compatibility, reload the browser and verify `/local/meshcore-repeaterkaart.js?v=1.5.0` opens on your server. This extension relies on internal chat components that may change.
+- **geen locatie** — no usable radio position or extra country was found. Check the sensor pair or add a country. The chat panel's position alone cannot trigger a server download.
+- **controleer download** — inspect `countries`, internet connectivity and write access to `/config/www`. Failed or incomplete downloads keep the previous list when available. Without internet access, map tiles may be unavailable.
+- **Uninstall** — remove this package and its explicit reference if present, check the configuration and restart. Remove the extension's script, module and generated country files.
 
-De browser bewaart de lijst van het land en vraagt na 24 uur de lokale lijst opnieuw op. **↻** leest onmiddellijk de nieuwste lijst van Home Assistant. Dit start geen extra download van de wereldkaart. Bij netwerkproblemen blijft de vorige lijst bruikbaar.
+## Development
 
-Pas na een klik op **Toon op kaart** vraagt de module de contacten op met de bestaande leesopdracht `meshcore_chat/get_contacts`. Als dit mislukt, gebruikt de plugin de contacten die het paneel al heeft geladen. Er worden geen berichten verzonden, routes opgevraagd via de radio of instellingen opgeslagen.
-
-De kaart gebruikt [OpenStreetMap](https://www.openstreetmap.org/copyright). De browser vraagt alleen bij bekende locaties kaarttegels op bij `tile.openstreetmap.org`. De kaartdienst ziet je IP-adres, de herkomst van de aanvraag en het opgevraagde kaartgebied. De plugin stuurt geen berichttekst, repeatersleutels of namen naar de kaartdienst. Zonder internet kunnen de kaarttegels ontbreken.
-
-De knop gebruikt interne onderdelen van MeshCore Chat 0.6.0. Na een update kan aanpassing nodig zijn. Ontbreekt de knop, controleer de versie en kijk of de URL `/local/meshcore-repeaterkaart.js?v=1.4.0` op je eigen Home Assistant het script opent.
-
-Om deze versie te verwijderen haal je het pakketbestand en eventuele expliciete verwijzing naar dat pakket weg. Controleer de configuratie en herstart Home Assistant. Verwijder daarna alleen de bijbehorende JS-, Python- en gegenereerde kaartbestanden.
-
-## Frequenties en afstanden
-
-De [Portugese naamgenerator](https://www.meshcore.pt/pt/tools/namegen) is de basis voor de naamcodes. R4 en G4/8 wijzen op 433 MHz, R8 en G8/4 op 868 MHz. /O wijst op zonnevoeding of onafhankelijk gebruik, /B op batterij en /M op mobiel. Bij /0 (nul) blijft de bandcode geldig en de voeding onbekend. Dit zijn aanwijzingen uit namen, geen metingen.
-
-Alleen een geïdentificeerde stap tussen twee gelijke herkenbare banden krijgt bij ontbrekende code een afgeleide band. Tegenstrijdige of onvoldoende gegevens blijven grijs. Een vermoedelijke bridge vereist complementaire opeenvolgende gateways op maximaal 100 m met dezelfde basisnaam of vrijwel dezelfde positie (maximaal 15 m). Oranje groepen bevatten minstens één bridgezijde. Inzoomen splitst groepen. De individuele bolletjes tonen de band per zijde.
-
-De afstanden zijn schattingen tussen opeenvolgende bekende punten. De langste verbinding sluit bridges uit. Ontbrekende trajecten tellen niet mee. De schakelaar wordt per browser bewaard.
-
-
-## English quick start
-
-This Dutch-language add-on extends MeshCore Chat 0.6.0. Back up your Home Assistant configuration. Extract the release ZIP, merge its `www` and `packages` folders into `/config` and copy `meshcore_kaart.py` to `/config`. Enable packages as shown above if needed. Validate the configuration, restart Home Assistant and reload the browser. Select a message with a recorded route and choose **Toon op kaart**. Automatic detection requires paired MeshCore latitude and longitude sensors. Open **Landen**, select extra countries and press **Opslaan**. This shared setting also works without GPS. Allow up to 15 minutes, then refresh the map. OpenStreetMap receives tile requests and the public MeshCore service receives the server's IP. Frequency labels are estimates based on Portuguese naming conventions.
-
-## Ontwikkeling
-
-Gebruik Python 3.11+ en Node.js 20+ in de projectmap. De build haalt bij de eerste uitvoering Leaflet 1.9.4 en country-coder 6.0.0 op uit het npm-register en controleert de SHA-256-hashes. De licentieteksten van beide afhankelijkheden zitten in het pakket. De afbeeldingen, berichten en contacten van gebruikers horen niet in de repository.
+Use Python 3.11+ and Node.js 20+. The build downloads pinned Leaflet and country-coder archives from npm when missing and verifies their SHA-256 hashes.
 
 ```sh
 python build.py
+node tests/i18n.mjs
 node tests/routes.mjs
 node tests/country.mjs
 node tests/bands.mjs
@@ -112,8 +84,8 @@ python -m pip install Jinja2 PyYAML
 python tests/sync.py
 ```
 
-De optionele browsertest gebruikt Python Playwright, Microsoft Edge en het bestand `.test/meshcore-chat-panel.js` van MeshCore Chat 0.6.0. Voer `python tests/browser.py` uit na de build. De test simuleert een 503-fout om de lokale terugval te controleren. Het paneel wordt niet meegeleverd.
+The optional `python tests/browser.py` test requires Playwright for Python, Microsoft Edge and the MeshCore Chat 0.6.0 panel at `.test/meshcore-chat-panel.js`. It simulates an HTTP 503 to exercise offline fallback. The chat panel is not distributed with this project.
 
-## Licentie
+## License
 
-De eigen broncode valt onder de [MIT-licentie](LICENSE). Leaflet en country-coder hebben eigen licenties die bij de download zijn inbegrepen.
+Original code is available under the [MIT license](LICENSE). The release includes the separate Leaflet and country-coder licenses.

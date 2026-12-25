@@ -18,7 +18,7 @@ const contacts = [
 ].map(([public_key,adv_name,adv_lat,adv_lon])=>({type:2,public_key,adv_name,adv_lat,adv_lon}));
 window.requests=[];
 contacts[0].added_to_node=true;
-const hass = { callService:async(domain,action,data)=>{
+const hass = { locale:{language:"nl-NL"}, language:"en", callService:async(domain,action,data)=>{
   if(domain!=='input_text'||action!=='set_value') throw Error();
   hass.states[data.entity_id].state=data.value;
 }, callWS: async r => { requests.push(r); return {contacts} },
@@ -165,6 +165,31 @@ with sync_playwright() as p:
     assert page.locator("li .number.f868").count()==2
     assert page.locator("li .number.f433").count()==3
     page.screenshot(path=".test/gateway.png")
+    for tag,language,button,title,spain in [
+        ("en-US","en","Show on map","Repeater map","Spain"),
+        ("nl_BE","nl","Toon op kaart","Repeaterkaart","Spanje"),
+        ("pt-PT","pt","Mostrar no mapa","Mapa de repetidores","Espanha"),
+        ("es","es","Mostrar en el mapa","Mapa de repetidores","España"),
+        ("de-DE","de","Auf Karte zeigen","Repeater-Karte","Spanien"),
+        ("fr-FR","fr","Afficher sur la carte","Carte des relais","Espagne"),
+        ("it","en","Show on map","Repeater map","Spain"),
+    ]:
+        page.locator("#close").click()
+        page.locator("dialog").wait_for(state="detached")
+        page.keyboard.press("Escape")
+        page.evaluate("tag=>radio.hass.locale.language=tag",tag)
+        page.locator('[data-msg-id="four"]').click()
+        action.wait_for()
+        assert button in action.inner_text(),tag
+        action.click()
+        page.locator(".pin.fbridge").first.wait_for()
+        assert page.locator("dialog").get_attribute("lang")==language,tag
+        assert page.locator("#map-title").inner_text()==title,tag
+        assert "undefined" not in page.locator("dialog").inner_text(),tag
+        assert page.locator(".tools").evaluate("el=>el.scrollWidth<=el.clientWidth"),tag
+        page.locator("#countries summary").click()
+        assert spain+" (ES)" in page.locator("#countryList").inner_text(),tag
+        print(tag,"OK")
     assert not errors,errors
     print("Browser OK")
     browser.close()

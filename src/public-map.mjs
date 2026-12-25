@@ -1,3 +1,4 @@
+import {dictionaries} from "./i18n.mjs";
 import { coordinates } from "./routes.mjs";
 
 // The selected radio's position never leaves the browser.
@@ -62,8 +63,8 @@ export function combineNodes(local, directory, borders) {
   return [...nodes.values()];
 }
 
-export function originLabel(node) {
-  return node.added ? "In contacten" : node.local ? "Ontdekt" : "Alleen op kaart";
+export function originLabel(node,t=dictionaries[1]) {
+  return node.added ? t.contact : node.local ? t.discovered : t.publicOnly;
 }
 
 const memoryCache = new Map();

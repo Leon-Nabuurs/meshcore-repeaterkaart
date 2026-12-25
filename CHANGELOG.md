@@ -1,3 +1,10 @@
+# 1.5.0
+
+- The message action and route map follow the Home Assistant user's language. Dutch, English, Portuguese, Spanish, German and French are supported, with English as the fallback.
+- Localised country names, distances, dates, map controls, frequency explanations and accessibility labels.
+- English and Dutch installation guides are included in the ZIP.
+- Replace the three installation files and restart after validating your configuration. Extra country selections remain shared.
+
 # 1.4.0
 
 - Voeg landen toe via **Toon op kaart → Landen**. De keuze wordt gedeeld via Home Assistant en werkt ook zonder GPS.

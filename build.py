@@ -52,18 +52,19 @@ updater.write_text(read("src/updater.py").replace("BORDERS = []", "BORDERS = " +
 
 # Use a private scope, avoiding both window.L and Leaflet initialization on unrelated HA pages.
 module = "\n".join([
-    "/*! MeshCore Repeaterkaart 1.4.0 | Leaflet 1.9.4\n" + license_text + "*/",
+    "/*! MeshCore Repeaterkaart 1.5.0 | Leaflet 1.9.4\n" + license_text + "*/",
     "/*! Borders from @rapideditor/country-coder 6.0.0\n" + country_license + "*/",
     "function loadBorders() { return " + geometry + "; }",
     "const mapStyles = " + json.dumps(styles + "\n" + read("src/map.css")) + ";",
     "let library; function getLeaflet() { if (library) return library; return library = (function () {",
     leaflet,
     "return {map:createMap,control,tileLayer,layerGroup,polyline,divIcon,marker}; })(); }",
-    read("src/bands.mjs"), read("src/routes.mjs"), read("src/public-map.mjs").split("\n", 1)[1], read("src/plugin.js")
+    read("src/i18n.mjs"), read("src/bands.mjs").split("\n", 1)[1], read("src/routes.mjs"),
+    read("src/public-map.mjs").split("\n", 2)[2], read("src/plugin.js")
 ])
 out = Path("meshcore-repeaterkaart.js")
 out.write_text(module, encoding="utf-8")
-with zipfile.ZipFile("MeshCore-Repeaterkaart-1.4.0.zip", "w", zipfile.ZIP_DEFLATED) as package:
+with zipfile.ZipFile("MeshCore-Repeaterkaart-1.5.0.zip", "w", zipfile.ZIP_DEFLATED) as package:
     package.write(out, "www/" + out.name)
     package.write(updater)
     package.write("meshcore_repeaterkaart.yaml", "packages/meshcore_repeaterkaart.yaml")
@@ -71,4 +72,6 @@ with zipfile.ZipFile("MeshCore-Repeaterkaart-1.4.0.zip", "w", zipfile.ZIP_DEFLAT
         package.write("README.md")
     package.writestr("Leaflet-LICENSE.txt", license_text)
     package.writestr("country-coder-LICENSE.txt", country_license)
+    package.write("README.nl.md")
+    package.write("CHANGELOG.md")
     package.write("LICENSE")
